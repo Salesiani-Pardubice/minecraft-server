@@ -1,0 +1,80 @@
+# Minecraft Bedrock server for Windows (Docker Desktop) + playit.gg tunnel.
+#
+# This is a self-contained variant, independent of the Java/Paper stack in the
+# repo root. It has its own data directory (./data next to this file), its own
+# network and its own playit agent secret, so it can run alongside the Pi
+# without conflicts.
+#
+# Start it with run.bat / run.ps1 (see README.md), or directly:
+#   docker compose up -d
+
+services:
+  bedrock:
+    image: itzg/minecraft-bedrock-server:2026.12.3
+    container_name: bedrock
+    # Needed by `send-command` (server console from `docker exec`).
+    tty: true
+    stdin_open: true
+    environment:
+      EULA: "TRUE"
+      TZ: "Europe/Prague"
+      # Bedrock clients auto-update and refuse servers on an older version, so
+      # unlike the Java stack this is NOT pinned: the image downloads the
+      # newest Bedrock Dedicated Server on every start.
+      VERSION: "LATEST"
+      SERVER_NAME: ${SERVER_NAME:-Bedrock u Petra}
+      LEVEL_NAME: ${LEVEL_NAME:-svet}
+      GAMEMODE: ${GAMEMODE:-survival}
+      DIFFICULTY: ${DIFFICULTY:-normal}
+      MAX_PLAYERS: ${MAX_PLAYERS:-10}
+      ALLOW_CHEATS: ${ALLOW_CHEATS:-false}
+      # Players must be signed in to Xbox/Microsoft accounts.
+      ONLINE_MODE: "true"
+      # Allow list: comma-separated gamertags. Empty = anyone with the address
+      # can join. Set ALLOW_LIST_USERS in .env to lock it down.
+      ALLOW_LIST: ${ALLOW_LIST:-false}
+      ALLOW_LIST_USERS: ${ALLOW_LIST_USERS:-}
+      # Operators on Bedrock are identified by XUID (numeric), not gamertag.
+      OPS: ${OPS:-}
+      VIEW_DISTANCE: ${VIEW_DISTANCE:-10}
+      TICK_DISTANCE: ${TICK_DISTANCE:-4}
+      SERVER_PORT: "19132"
+    volumes:
+      - ./data:/data
+    ports:
+      # LAN access: friends on the same network connect to <this PC's IP>:19132.
+      - "19132:19132/udp"
+    restart: unless-stopped
+    networks:
+      bedrocknet:
+        # Fixed IP so the playit tunnel can target it. Docker Desktop on
+        # Windows does not give playit a usable `network_mode: host`, so the
+        # agent joins this bridge network instead and the tunnel's
+        # "Local Address" in the playit dashboard is set to this IP.
+        ipv4_address: 172.30.19.10
+
+  playit:
+    image: ghcr.io/playit-cloud/playit-agent:0.16
+    container_name: bedrock-playit
+    environment:
+      # A SEPARATE agent from the one on the Pi — create a new agent in the
+      # playit.gg dashboard for this PC. See README.md.
+      # (Not `:?`-required: compose interpolates the whole file even when the
+      # `tunnel` profile is off, which would break LAN-only starts.)
+      SECRET_KEY: ${SECRET_KEY:-}
+    depends_on:
+      - bedrock
+    restart: unless-stopped
+    networks:
+      - bedrocknet
+    # Only started when a SECRET_KEY exists; run.ps1 decides. Without the
+    # profile, `docker compose up -d` starts just the server (LAN only).
+    profiles:
+      - tunnel
+
+networks:
+  bedrocknet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.19.0/24

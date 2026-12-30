@@ -5,3 +5,6 @@ data/*
 
 # secrets
 .env
+
+# bedrock-windows world data
+bedrock-windows/data/

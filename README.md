@@ -19,6 +19,10 @@ dostupný přes playit.gg tunel na adrese **`mc.salesianipardubice.cz`**.
 | `mc-backup` | `itzg/mc-backup:2026.5.0` | Automatické zálohování světa přes RCON (každých 24 h, retence 14 dní) |
 | `playit` | `ghcr.io/playit-cloud/playit-agent:0.16` | Tunel z internetu na `mc.salesianipardubice.cz` |
 
+> **Bedrock na Windows:** samostatná varianta pro Bedrock edici (Docker
+> Desktop + playit.gg) je ve složce [`bedrock-windows/`](./bedrock-windows/README.md)
+> — stačí spustit `run.bat`.
+
 ## Příprava
 
 Před prvním spuštěním vytvořte soubor `.env` v rootu repozitáře:
